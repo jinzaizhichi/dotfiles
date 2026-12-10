@@ -122,4 +122,24 @@ fi
 
 {{- if eq .chezmoi.os "darwin" }}
 export GPG_TTY=$(tty)
+
+# 一键同步 rime-ice 上游更新并重新部署鼠须管
+rimeup() {
+  local rime_dir="$HOME/Library/Rime"
+
+  if [[ -n $(git -C "$rime_dir" status --porcelain) ]]; then
+    echo "⚠️  ~/Library/Rime 工作区不干净，请先处理未提交改动："
+    git -C "$rime_dir" status -s
+    return 1
+  fi
+
+  git -C "$rime_dir" checkout custom && \
+  git -C "$rime_dir" fetch upstream && \
+  git -C "$rime_dir" merge upstream/main --no-edit && \
+  git -C "$rime_dir" push origin custom && \
+  rm -f "$rime_dir/build/rime_ice.table.bin" && \
+  "/Library/Input Methods/Squirrel.app/Contents/MacOS/rime_deployer" --build "$rime_dir" && \
+  pkill -HUP Squirrel && \
+  echo "✅ rime-ice 已同步上游并完成鼠须管重新部署"
+}
 {{- end }}
